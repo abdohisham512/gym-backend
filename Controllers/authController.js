@@ -44,10 +44,13 @@ const login = asyncErrorHandler( async (req,res,next) => {
     return next(new AppError('Please provide email and password', 400));
   }
     const user = await User.findOne({email}).select('+password');
+     if(!user ){
+        return next(new AppError('Invalid email or password', 401));
+    }
 
     const checkpass =await user.comparePassword(password , user.password);
     if(!checkpass){ 
-    return next(new AppError('Incorrect email or password', 401));
+    return next(new AppError('Invalid email or password', 401));
     }
 
     const token = signToken(user._id);

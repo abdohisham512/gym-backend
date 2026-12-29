@@ -28,7 +28,7 @@ PORT=5000
 NODE_ENV=development
 MONGO_URL=your_mongodb_connection_string
 JWT_SECRET=your_jwt_secret
-JWT_EXPIRES_IN=7d
+LOGIN_EXPIRES=7d
 
 ```
 
