@@ -1,4 +1,3 @@
-
 # Gym Management Backend API
 
 Backend REST API for managing a gym's authentication, plans, subscriptions, check-ins (member subscriptions & guest invitations), and daily operational stats — built with **Node.js**, **Express**, **MongoDB**, and **Mongoose**.
@@ -6,38 +5,52 @@ Backend REST API for managing a gym's authentication, plans, subscriptions, chec
 ## Key Features & Business Rules
 
 - **Authentication & RBAC:** JWT-protected routes with role-based access control (`member`, `reception`, `admin`).
-- **Plans Management:** Admins can create, list, update, and delete membership plans; authenticated users can inspect plans.
-- **Subscriptions Lifecycle:** Members can subscribe, view their active or full subscription history, and cancel subscriptions; admins can list all subscriptions.
+- **Plans Management:** Admins can create, list, update, and delete membership plans; authenticated users can inspect plans (and public access where configured).
+- **Subscriptions Lifecycle:** Members can subscribe, view their active or full subscription history, and cancel subscriptions; admins can list all subscriptions with automatic expiry synchronization.
 - **Check-In Gate Logic (`memberCode` & Invitations):**
   - Supports `subscription` check-ins verified against an active subscription (`status: "active"` and `endDate` in the future).
   - Supports `invitation` check-ins tied to a host member with an active subscription, normalized guest phone numbers, and a strict gym-wide cap of **3 allowed invitations per guest** (denied attempts are still logged with a reason).
 - **Daily Stats (`GET /api/stats`):** Returns active subscriptions count along with today's allowed subscription check-ins, allowed invitations, and denied invitations.
+- **Query Utilities (`APIFeatures`):** Supports filtering (including `qs` nested operators), sorting, field limiting, and pagination across list endpoints, plus daily `Africa/Cairo` date filtering (`YYYY-MM-DD`) on check-ins.
+- **Error Handling & Security:** Centralized global error handler (`dev` vs `production`), `helmet`, `express-rate-limit`, `hpp`, `morgan`, and request key sanitization.
 
 ## Tech Stack
 
 - **Runtime & Framework:** Node.js, Express
 - **Database & ODM:** MongoDB, Mongoose
-- **Auth & Security:** JWT (`protect` & `restrictTo` middlewares)
+- **Auth & Security:** JWT (`protect` & `restrictTo` middlewares), `helmet`, `express-rate-limit`, `hpp`, `qs`, `morgan`
 
 ## Environment Variables
 
 Copy `.env.example` to `.env` and fill in your values:
 
 ```env
-PORT=5000
+PORT=3000
 NODE_ENV=development
 MONGO_URL=your_mongodb_connection_string
 JWT_SECRET=your_jwt_secret
 LOGIN_EXPIRES=7d
-
 ```
 
-## Installation & Run 
+## Installation & Run
 
 ```bash
 npm install
 npm start
 ```
+
+For local development (if configured in package.json):
+
+```bash
+npm run dev
+```
+
+## Query Parameters
+
+List endpoints (`GET /api/plans`, `GET /api/subscriptions`, `GET /api/subscriptions/myAllSubscription`, `GET /api/checkIns`, `GET /api/checkIns/myCheckIns`) support:
+
+- `page`, `limit` (capped per page), `sort`, `fields`
+- `date=YYYY-MM-DD` on `GET /api/checkIns` (scoped to `Africa/Cairo` day boundaries)
 
 ## API Endpoints
 
