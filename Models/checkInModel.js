@@ -48,8 +48,12 @@ const checkInSchema = new mongoose.Schema({
 }
 )
 
-// فهرس مركب لتسريع عدّ دعوات الضيوف المقبولة (الحد الأقصى 3 مرات في الجيم كله)
-checkInSchema.index({ entryType: 1, 'guest.phone': 1, status: 1 });
+/* schema.index(
+  {  1. الحقول اللي هتتفهرس },
+  {  2. الخيارات / القواعد (اختياري) }
+); */ 
+//  فهرس مركب لتسريع البحث اي عدّ دعوات الضيوف المقبولة (الحد الأقصى 3 مرات في الجيم كله) فمش محتاجين الباراميتر التاني
+checkInSchema.index({ entryType: 1, 'guest.phone': 1, status: 1 }); // 1 ده ترتيب تصاعدي يعني
 
 const CheckIn = mongoose.model('CheckIn',checkInSchema );
 module.exports = CheckIn;

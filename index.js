@@ -22,6 +22,12 @@ const statsRoutes = require('./Routes/statsRoute');
 app.use('/api/stats',statsRoutes);
 
 
+const qs = require('qs');
+// بنستدعي مكتبة qs لأنها بتعرف تفك نصوص الـ Query String اللي بعد علامة (?) في الرابط
+app.set('query parser', (str) => qs.parse(str));
+// فدول بيحلوها  ?age[gte]=20 من الاخر عشان بيحصل ايرور لما بنبعت كويري زي
+
+
 const AppError= require('./utils/AppError');
 app.all('/{*splat}' , (req,res,next) => {    // Unknown routes
     next(new AppError(`Can't find ${req.originalUrl} on this server`, 404))

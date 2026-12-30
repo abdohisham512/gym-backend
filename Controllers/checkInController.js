@@ -3,7 +3,9 @@ const CheckIn = require('../Models/checkInModel')
 const Subscription = require('../Models/subscriptionModel')
 const User = require('../Models/userModel')
 const AppError = require('../utils/AppError');
+const APIFeatures = require('../utils/APIFeatures');
 const asyncErrorHandler = require('../utils/asyncErrorHandler');
+const {expireIfNeeded} =require('../utils/subscriptionHelper')
 
 
 
@@ -24,14 +26,16 @@ const createCheckIn = asyncErrorHandler(async (req,res,next) => {
     return next(new AppError('code is wrong', 400));
     }
 
-    const subscription = await Subscription.findOne(
-    { 
-    user:member._id, status: 'active' , endDate: { $gt: new Date() }
-    }) // ده كله فمرحله الفلتر الاولى بس
+    const subscription = await Subscription.findOne({user:member._id}).sort('-createdAt'); 
     
     if(!subscription){
-    return next(new AppError('subscription is not active',400));
+    return next(new AppError('subscription is not found',404));
     } 
+    
+    await expireIfNeeded(subscription); // لو الاشتراك خلص تاريخه يقلبه expired في الداتابيز ويحدّث الأوبجكت قبل الفحص
+    if(subscription.status !=='active' || new Date(subscription.endDate) <= new Date()){
+        return next(new AppError('subscription is not active', 400));  // اي امنعه يدخل
+    }
     
     const checkIn = await CheckIn.create({recordedBy:recordedById , user:member._id , subscription:subscription._id , entryType , status:'allowed' })
      
@@ -95,24 +99,28 @@ const getMyCheckIns =asyncErrorHandler(async (req,res,next) => {
 const getAllCheckIns =asyncErrorHandler(async (req,res,next) => {
     
     //const userId = req.user._id;
-    let filter = {};
-    if(req.query.status){
-        filter.status= req.query.status
-    }if(req.query.entryType){
-        filter.entryType= req.query.entryType
-    }if(req.query.date){  // في الـ Backend / new Date(...) / MongoDB: 2026-12-28 (ISO)     فهنبعت التاريخ بالمشقلب
-        const start = new Date(`${req.query.date}T00:00:00`);
-        const end = new Date(`${req.query.date}T23:59:59.999`);
-        filter.createdAt = { $gte: start, $lte: end }; // معناها جيبلي من اول بدايه اليوم لاخر متجيبش اي حاجه اتسجلت قبله ولا بعده
+
+    const checkInScope = {};
+
+    if(req.query.date){  // في الـ Backend / new Date(...) / MongoDB: 2026-12-28 (ISO)     فهنبعت التاريخ بالمشقلب
+        const start = new Date(`${req.query.date}T00:00:00.000+02:00`);
+        const end = new Date(`${req.query.date}T23:59:59.999+02:00`);
+        checkInScope.createdAt = { $gte: start, $lte: end }; // معناها جيبلي من اول بدايه اليوم لاخر متجيبش اي حاجه اتسجلت قبله ولا بعده
     }
 
+    const { date, ...queryFeatures } = req.query; // يسحب date لوحده ويحط باقي الـ query params في queryFeatures
 
-    const checkIns = await CheckIn.find(filter)
+    const features = new APIFeatures(CheckIn.find(checkInScope), queryFeatures)
+    .filter()
+    .sort()
+    .limitFields()
+    .paginate();
+
+    const checkIns = await features.query
     .populate('user','memberCode email name role')
     .populate('subscription' , 'plan startDate endDate status')
     .populate('invitedBy', 'memberCode name')
     .populate('recordedBy', 'name role')
-    .sort('-createdAt');
    
     res.status(200).json({
     status:'success',

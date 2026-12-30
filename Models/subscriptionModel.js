@@ -37,8 +37,17 @@ const subscriptionSchema = new mongoose.Schema({
     // وقت ما اتخزن فعليا فالداتا بيز <--createdAt  لاحظ 
     // وقت ما الاشتراك بتاعه بدا فعليا عشان عادي فيه ناس بتحجز ع انها تبدا من اول الشهر مثلا <--startDate  لاحظ 
 }
-
 )
+
+
+/* schema.index(
+  {  1. الحقول اللي هتتفهرس },
+  {  2. الخيارات / القواعد (اختياري) }
+); */    
+subscriptionSchema.index(
+    {user:1},
+    {unique:true , partialFilterExpression:{status:'active'}}//هنا فيه بارامتر تاني (Options) لأن الهدف مش تسريع البحث وبس، الهدف قاعدة حماية اي شروط على الـ index نفسه بتقول: "ممنوع الـ user يتكرر، بشرط يكون status === 'active' بس."
+)// partialFilterExpression    11000  دي بتمنع ان اليوزر يعمل اشتراكين فنفس اللحظه اي بتعدي واحد والتاني بتمسكه بايرور 
 
 const subscription = mongoose.model('Subscription' ,subscriptionSchema)
 

@@ -3,7 +3,8 @@ const Plan = require('../Models/planModel');
 const Subscription = require('../Models/subscriptionModel')
 const AppError = require('../utils/AppError');
 const asyncErrorHandler = require('../utils/asyncErrorHandler');
-
+const APIFeatures = require('../utils/APIFeatures');
+const {expireIfNeeded} =require('../utils/subscriptionHelper')
 
 
 // التأكد إن البلان موجودة وفعالة، ومنع المستخدم من عمل اشتراك جديد لو عنده اشتراك ساري.
@@ -30,6 +31,16 @@ const createSubscription = asyncErrorHandler( async (req,res,next) => {
         return next(new AppError('subscription is still active',400));
     } 
     
+
+
+    /*  بيعمل تنظيف سريع قبل ما تعمل اشتراك جديد لليوزر ده:
+- بيدوّر على أي اشتراك يخص userId ده، ولسه حالته active بس تاريخ نهايته (endDate) بقى أصغر من أو يساوي دلوقتي فيغيّر الـ status بتاعته من 'active' إلى 'expired'. ولو ملقاش --> ولا حاجة، بيعدّي عادي ومفيش إيرور.
+    */
+    await Subscription.updateMany( // في حاله ان واحد كان مشترك و بيجدد الاشتراك Subscription Model بتروج للانديكس ال عامله فال
+        {user:userId , status:'active', endDate:{$lte : new Date()}},
+        {status:'expired'}
+    )
+
     const startDate = Date.now();
     const endDate = startDate + plan.durationInDays *24*60*60*1000 ; //  لمللي ثانيه  durationInDays بحول 
 
@@ -38,7 +49,7 @@ const createSubscription = asyncErrorHandler( async (req,res,next) => {
    const newSubscription = await Subscription.create( {startDate ,endDate ,priceAtPurchase , user:userId , plan:planId }) // status,timestamps    by default بيتعملوا 
     
 
-    res.status(200).json({
+    res.status(201).json({
     status:'success',
     data:{
         newSubscription
@@ -50,10 +61,10 @@ const createSubscription = asyncErrorHandler( async (req,res,next) => {
 const getMySubscription = asyncErrorHandler(async (req,res,next) => {
     const userId = req.user.id
 
-    const subscription = await Subscription.findOne({
-        user:userId , status:'active' , endDate :{$gt : new Date()}
-    }).populate('plan' , 'name price durationInDays')  // بيشوف حقل plan اللي في السكيمة، يعرف من الـ ref بتاعه إنه رايح لـ Plan، ويسحب منه الحقول اللي اخترتها.
+    const subscription = await Subscription.findOne({user:userId }).sort('-createdAt').populate('plan' , 'name price durationInDays')  // بيشوف حقل plan اللي في السكيمة، يعرف من الـ ref بتاعه إنه رايح لـ Plan، ويسحب منه الحقول اللي اخترتها.
     // plan -->   Plan Model وهو اصلا بيشاور بنفسه ع subscriptionModel معناه الحقل ال في
+
+    await expireIfNeeded(subscription); // لو الاشتراك خلص تاريخه يقلبه expired في الداتابيز ويحدّث الأوبجكت قبل الفحص
 
     res.status(200).json({
     status:'success',
@@ -65,7 +76,18 @@ const getMySubscription = asyncErrorHandler(async (req,res,next) => {
 
 const getMyAllSubscriptions = asyncErrorHandler(async (req,res,next) => {
     const userId = req.user.id;
-    const subscriptions = await Subscription.find({user:userId}).populate('plan' , 'name price durationInDays').sort('-createdAt') //  عشان لو يوزر اشترك مرتين في نفس الثانية startDateال تبع تايم ستامبس ادق من createdAt بص
+   
+    const features = new APIFeatures(Subscription.find({ user: userId }),req.query)
+    .filter()
+    .sort()
+    .limitFields()
+    .paginate();
+ 
+     const subscriptions = await features.query.populate('plan' , 'name price durationInDays').sort('-createdAt') //  عشان لو يوزر اشترك مرتين في نفس الثانية startDateال تبع تايم ستامبس ادق من createdAt بص
+
+    await Promise.all(subscriptions.map((sub) => expireIfNeeded(sub)));
+  // await Promise.all(...) -->  بتاخد كل الـ promises بتاعة الاشتراكات وتشغلهم مع بعض بالتوازي (أسرع من for...of لو في اشتراكات كتير)، وبتوقف السطر لحد ما كلهم يخلصوا حفظ في الداتابيز قبل ما تبعت الـ response.
+    
     res.status(200).json({
     status:'success',
     results:subscriptions.length,
@@ -88,7 +110,7 @@ const cancelSubscription = asyncErrorHandler(async (req,res,next) => {
     }
 
     if(subscription.user.toString() !== userId){   //subscription.user -->  بيرجع نص userId بترجع اوبجيكت و 
-        return next(new AppError('you are not allowed to cancel Subscription',404));
+        return next(new AppError('you are not allowed to cancel Subscription',403));
     }
 
     if(subscription.status !=='active'  || subscription.endDate <= Date.now()){
@@ -109,12 +131,14 @@ const cancelSubscription = asyncErrorHandler(async (req,res,next) => {
 
 
 const getAllSubscriptions = asyncErrorHandler(async (req,res,next) => {
-    const filter = {}; // بس status حاجه مبدايه هنعمل كويري ع
-    if(req.query.status){
-        filter.status = req.query.status;
-    }
 
-    const subscriptions = await Subscription.find(filter).populate('plan', 'name price durationInDays').populate('user','memberCode email name role').sort('-createdAt'); // filter -->  subscriptionModel عشان كده هيدور ع حقل اسمه فلتر فال {filter} مكنش ينفع نكتبها 
+    const features = new APIFeatures( Subscription.find(), req.query)
+    .filter()
+    .sort()
+    .limitFields()
+    .paginate(); 
+
+    const subscriptions = await features.query.populate('plan', 'name price durationInDays').populate('user','memberCode email name role');
 
     res.status(200).json({
     status:'success',

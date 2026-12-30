@@ -2,13 +2,14 @@
 const Plan = require('../Models/planModel');
 const AppError = require('../utils/AppError');
 const asyncErrorHandler = require('../utils/asyncErrorHandler');
+const APIFeatures = require('../utils/APIFeatures');
 
 
 const createPlan = asyncErrorHandler(async (req,res,next) => {
     
     const plan = await Plan.create(req.body);
 
-    res.status(200).json({
+    res.status(201).json({
         status:'success',
         data:{
             plan
@@ -19,18 +20,22 @@ const createPlan = asyncErrorHandler(async (req,res,next) => {
 const getAllPlans = asyncErrorHandler(async (req,res,next) => {
    
 
-        let plans;  // لاحظ في JavaScript، const لازم يتعمله initialization وقت التعريف (هيرمي SyntaxError). فاستخدم let plans; بدلها.
-        plans = await Plan.find({isActive : true})
+        const roleBasedPlanFilter = req.user?.role === 'admin' ?{} :{isActive:true} ; // roleBasedPlanFilter --> بس ولو ادمن يشوف كله active عشان ندي صلاحيات لو مش ادمن يشوف الاشتراكات ال role بتحددلنا ال
+         // الـ ?. اسمها Optional Chaining — وهي اختصار آمن يسأل: «هل req.user موجود؟ لو آه هات role، ولو لأ (null أو undefined) ارجع undefined من غير ما تكسر السيرفر».
 
-        if(req.user?.role=== 'admin'){ // الـ ?. اسمها Optional Chaining — وهي اختصار آمن يسأل: «هل req.user موجود؟ لو آه هات role، ولو لأ (null أو undefined) ارجع undefined من غير ما تكسر السيرفر».
-            plans = await Plan.find();
-        } //  سواء المفتوحه والمعروضه والمقفوله كمان  plans ده ليه راوت لوحده مخصوص عشان يقدر يشوف كل ال
+        const features = new APIFeatures(Plan.find(roleBasedPlanFilter) , req.query)
+        .filter()
+        .sort()
+        .limitFields()
+        .paginate();    
+        
+        const Plans = await features.query;
 
 
         res.status(200).json({
         status:'success',
         data:{
-            plans
+            Plans
         }
     })
 });    
@@ -71,7 +76,7 @@ const updatePlan = asyncErrorHandler(async (req,res,next) => { // دي معمو�
     const plan = await Plan.findByIdAndUpdate(req.params.id , updates ,  
         {
             new:true,
-            runValidators:false // مش عايز يتحقق هنا عشان ده متاح للادمن بس ال يعدل 
+            runValidators:true 
             
         }
     ) 
