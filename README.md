@@ -25,11 +25,11 @@ Backend REST API for managing a gym's authentication, plans, subscriptions, chec
 Copy `.env.example` to `.env` and fill in your values:
 
 ```env
-PORT=3000
+PORT=5000
 NODE_ENV=development
 MONGO_URL=your_mongodb_connection_string
 JWT_SECRET=your_jwt_secret
-LOGIN_EXPIRES=7d
+LOGIN_EXPIRES=24h
 ```
 
 ## Installation & Run
