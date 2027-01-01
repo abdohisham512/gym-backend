@@ -80,12 +80,12 @@ const globalErrorHandler = (err,req,res,next) => {
     if(err.name === 'JsonWebTokenError'){
         err = handleJWTError(err);
     }
+    if(err.code === 11000){
+        err = duplicateKeyErrorHandler(err);
+    }
     if(process.env.NODE_ENV === 'production'){  // مرجله الانتاج يعني ال مكتوب هنا بيظهر للمستخدم
         if(err.name ==='CastError'){  //CastError الايرور اول حرف فيه كابيتال لاززممم
             err = castErrorHandler(err);
-        }
-        if(err.code === 11000){
-            err = duplicateKeyErrorHandler(err);
         }
         if(err.name === 'ValidationError'){
             err = validationErrorHandler(err);
@@ -96,7 +96,7 @@ const globalErrorHandler = (err,req,res,next) => {
         devError(res,err)
     }
     else{
-        devError(res,err)  //  عشان لو NODE_ENV مش متظبط (مثلاً فاضي أو غلط)
+        proError(res,err)  //  عشان لو NODE_ENV مش متظبط (مثلاً فاضي أو غلط)
     }
 };
 

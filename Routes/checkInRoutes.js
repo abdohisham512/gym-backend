@@ -10,6 +10,7 @@ router
     .get('/myCheckIns', authMiddleWares.protect ,checkInController.getMyCheckIns)
     .get('/', authMiddleWares.protect, authMiddleWares.restrictTo('admin','reception'),checkInController.getAllCheckIns)
 
+    
 
 
 

@@ -23,7 +23,8 @@ const getAllPlans = asyncErrorHandler(async (req,res,next) => {
         const roleBasedPlanFilter = req.user?.role === 'admin' ?{} :{isActive:true} ; // roleBasedPlanFilter --> بس ولو ادمن يشوف كله active عشان ندي صلاحيات لو مش ادمن يشوف الاشتراكات ال role بتحددلنا ال
          // الـ ?. اسمها Optional Chaining — وهي اختصار آمن يسأل: «هل req.user موجود؟ لو آه هات role، ولو لأ (null أو undefined) ارجع undefined من غير ما تكسر السيرفر».
 
-        const features = new APIFeatures(Plan.find(roleBasedPlanFilter) , req.query)
+        const {isActive , ...safeQueries}=req.query;  //  فجنب وباقي الحقول ال ممكن تتبعت فالكويري فجنب  isActive السطر ده معناه شيل
+        const features = new APIFeatures(Plan.find(roleBasedPlanFilter) , safeQueries) //  فالكويري احسن يحصل خلل ويوف الاشتراكات المقفوله وميكونش الادمن isActive ال عملناها من السطر ال فوق من الاخر عشان منخليش اليوزر يستخدم safeQueries هنا بقى حطينا 
         .filter()
         .sort()
         .limitFields()

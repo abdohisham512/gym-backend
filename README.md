@@ -39,15 +39,9 @@ npm install
 npm start
 ```
 
-For local development (if configured in package.json):
-
-```bash
-npm run dev
-```
-
 ## Query Parameters
 
-List endpoints (`GET /api/plans`, `GET /api/subscriptions`, `GET /api/subscriptions/myAllSubscription`, `GET /api/checkIns`, `GET /api/checkIns/myCheckIns`) support:
+List endpoints (`GET /api/plans`, `GET /api/subscriptions`, `GET /api/subscriptions/myAllSubscription`, `GET /api/checkIns`) support:
 
 - `page`, `limit` (capped per page), `sort`, `fields`
 - `date=YYYY-MM-DD` on `GET /api/checkIns` (scoped to `Africa/Cairo` day boundaries)

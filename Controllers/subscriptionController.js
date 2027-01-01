@@ -76,8 +76,9 @@ const getMySubscription = asyncErrorHandler(async (req,res,next) => {
 
 const getMyAllSubscriptions = asyncErrorHandler(async (req,res,next) => {
     const userId = req.user.id;
-   
-    const features = new APIFeatures(Subscription.find({ user: userId }),req.query)
+
+    const {user , ...safeQueries}= req.query; // حد تاني ميظهرلوش idده عملناه عشان نعزل حصل اليوزر عن باقي الحقول ال مسموحلها تتبعت فالكويري عشان لو حد بعت يوزر وكتب 
+    const features = new APIFeatures(Subscription.find({ user: userId }), safeQueries) // user كلها عشان نمنع ان اليوزر يبحث فالكويري بحقل req.query بدل safeQueries هنا بعتناله
     .filter()
     .sort()
     .limitFields()

@@ -13,13 +13,16 @@ const mongoose = require('mongoose');
 require('dotenv').config();
 
 const sanitizeKeys = require('./utils/sanitizeKeys');
-const AppError = require('./utils/appError');
+const AppError = require('./utils/AppError');
 const globalErrorHandler = require('./middleWares/globalErrorHandler');
 
 const app = express();
 
 app.use(helmet());
 app.set('query parser', (str) => qs.parse(str));
+
+const cors = require('cors');
+app.use(cors()); // أو { origin: process.env.CORS_ORIGIN } لما يبقى فيه فرونت إند
 
 const apiLimiter = rateLimit({
   max: 200,
