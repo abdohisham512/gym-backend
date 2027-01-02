@@ -85,13 +85,21 @@ const getMyCheckIns =asyncErrorHandler(async (req,res,next) => {
     
     const userId = req.user._id;
 
-    const checkIns = await CheckIn.find({user:userId}).populate('subscription' , 'plan startDate endDate status').sort('-createdAt')
+    const { user , date , ...safeQueries} = req.query;  // من الحقول ال مسموحلها يتعمل عليها كويري date , user بتشيل 
+    const features = new APIFeatures( CheckIn.find({user:userId}) , safeQueries)
+    .filter()
+    .sort()
+    .limitFields()
+    .paginate();
+    
+    const allCheckIns = await features.query
+    .populate('subscription' , 'plan startDate endDate status')
    
     res.status(200).json({
     status:'success',
-    results:checkIns.length,
+    results:allCheckIns.length,
     data:{
-        checkIns
+        allCheckIns
         }
     })    
 })

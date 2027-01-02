@@ -41,7 +41,7 @@ npm start
 
 ## Query Parameters
 
-List endpoints (`GET /api/plans`, `GET /api/subscriptions`, `GET /api/subscriptions/myAllSubscription`, `GET /api/checkIns`) support:
+List endpoints (`GET /api/plans`, `GET /api/subscriptions`, `GET /api/subscriptions/myAllSubscription`, `GET /api/checkIns`, `GET /api/checkIns/myCheckIns`) support:
 
 - `page`, `limit` (capped per page), `sort`, `fields`
 - `date=YYYY-MM-DD` on `GET /api/checkIns` (scoped to `Africa/Cairo` day boundaries)
